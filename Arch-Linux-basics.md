@@ -2,7 +2,7 @@
 
 I will use <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Windows.svg" width="15" title="Windows"> for some tasks, and it's likely you will do so as well. What's important is: it's kind of common knowledge that a multi-boot PC in which one of the systems is <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Windows.svg" width="15" title="Windows">, **you should install if first and foremost**, since it's installation process wipes out the boot partition, which would make you lose the Linux boot data.
 
-* ⚠️ Let me stop here for a **very important remark**: the EFI partition size can be a problem. If it's possible to select it's size, something around the 500 MB should suffice.
+> ⚠️ Let me stop here for a **very important remark**: the EFI partition size can be a problem. If it's possible to select it's size, something around the 500 MB should suffice.
 
 ## Preparing a USB flash drive
 
@@ -12,7 +12,7 @@ I use [Ventoy](https://www.ventoy.net/en/index.html) **to boot directly from the
 
 # Installation steps
 
-⚠️ Make sure you're connected to the web using an Ethernet cable. As far as I know, there's one download needed to get connected wirelessly, and one is all it takes! 😅 
+> ⚠️ Make sure you're connected to the web using an Ethernet cable. As far as I know, there's one download needed to get connected wirelessly, and one is all it takes! 😅 
 
 ## Starting the flash drive
 
@@ -33,9 +33,10 @@ The steps can be summarized as
 4. [Changing root](#changing-root) from the flash drive to Arch;
 5. [Define locales](#define-locales)
 6. [Define hostname and root password](#define-hostname-and-root-password)
-7. [GRUB and other software](#grub-and-other-software)
-8. [Enable basic services](#enable-basic-services)
-9. [Adding custom user](#adding-custom-user)
+7. [GRUB](#grub)
+8. [Software](#software)
+9. [Enable basic services](#enable-basic-services)
+10. [Adding custom user](#adding-custom-user)
 
 ## Keyboard layout setup
 ```console
@@ -71,9 +72,9 @@ This table shows *two* hard disk drives, `sda` (the classic magnetic disk) and `
 ### The Arch partition
 
 Select the partition you want to install Arch, for example `/dev/nvme0n1p5`.
-- 📌 If you need to use `cfdisk` to manage your disk partitions, I can recommend reading [this](http://manual.aptosid.com/en/part-cfdisk-en.htm).
+> 📌 If you need to use `cfdisk` to manage your disk partitions, I can recommend reading [this](http://manual.aptosid.com/en/part-cfdisk-en.htm).
 
-- ⚰️ Be very sure of the next step, or you can lose important files!
+> ⚰️ Be very sure of the next step, or you can lose important files!
 Now run the command to *make a file system type ext4* on `/dev/nvme0n1p5`. **It will wipe the partition data!**
 
 ```console
@@ -134,7 +135,7 @@ nvme0n1     259:0    0 447.1G  0 disk
 root@archiso ~ # pacstrap /mnt base linux linux-firmware
 ```
 
-- 📌 You can add `nano` to the list above, if you're not comfortable with [vim](https://www.vim.org/).
+> 📌 You can add `nano` to the list above, if you're not comfortable with [vim](https://www.vim.org/).
 
 With `genfstab` **create the file system tab**, a file that defines how to mount partitions every time Linux boots. It should be located at `/etc/fstab`.
 
@@ -159,7 +160,7 @@ root@archiso ~ # arch-chroot /mnt
 
 First, find out which city/state *from the known `timedatectl list-timezones` shares the same timezone of your actual location. Now set the clock to the right time with `set-ntp true`. Then *create a link* for it by using `ln` **on the `/etc/localime` path** like shown below. Finally, check the link using the `ls` command.
 
-📌 Suppose your timezone is the same as "Bahia" Brazil state, then it would be like:
+> 📌 Suppose your timezone is the same as "Bahia" Brazil state, then it would be like:
 
 ```console
 [root@archiso /]# timedatectl list-timezones
@@ -210,6 +211,50 @@ lrwxrwxrwx    33 root 24 Dec 21:10  /etc/localtime -> /usr/share/zoneinfo/Americ
 [root@archiso /]# passwd
 ```
 
-## GRUB and other software
+## GRUB
+
+[GRUB](https://www.gnu.org/software/grub/) manages the computer startup. It's mission is to find out all boot information on every system installed and list them on startup so the user can easily choose among them.
+
+If you followed the instructions on [Disk partitioning](#disk-partitioning), the boot setup for Windows and Arch Linux is probably ok. Now GRUB can read that information and prepare a boot loading screen for you.
+
+> ⚠️  **FORMATTING IS THE LAST MEASURE** - There are many subtleties involved in booting, so always research properly or you'll end up with a broken boot partition! This is the worst outcome, and can cost you a few hours to fix it, but don't give up!
+
+### GRUB package
+
+The packages needed to install GRUB are:
+
+```console
+[root@archiso /]# pacman -S grub efibootmgr os-prober ntfs-3g dialog dosftools
+```
+
+### Installing GRUB
+
+```console
+[root@archiso /]# grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB
+```
+
+`/boot` was the path defined [here](#the-boot-partition). Now there should be a file `/etc/default/grub`, it contains directives for creation of the `grub.cfg` file mentioned on the next step.
+
+### Editing GRUB settings
+
+📌 To detect Windows boot information and indlude it on the booting list, GRUB needs your authorization to look for it. This is done by editing `/etc/grub/default` and adding a line containing
+
+```
+GRUB_DISABLE_OS_PROBER=false
+```
+
+Now the `os-prober` you just installed can find Windows boot settings. So let's proceed to the last step and create the `/boot/grub/grub.cfg` file.
+
+### Create `grub.cfg`
+
+```console
+[root@archiso /]# grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+Now GRUB it's all set and you can reboot your computer and pick the system you want to boot. But there are still some setting up to do.
+
+## Software
+
 ## Enable basic services
+
 ## Adding custom user
