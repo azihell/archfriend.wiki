@@ -37,6 +37,7 @@ The steps can be summarized as
 8. [Software](#software)
 9. [Enable basic services](#enable-basic-services)
 10. [Adding custom user](#adding-custom-user)
+11. [Reboot](#reboot)
 
 ## Keyboard layout setup
 ```console
@@ -251,10 +252,89 @@ Now the `os-prober` you just installed can find Windows boot settings. So let's 
 [root@archiso /]# grub-mkconfig -o /boot/grub/grub.cfg
 ```
 
-Now GRUB it's all set and you can reboot your computer and pick the system you want to boot. But there are still some setting up to do.
+Now GRUB it's all set and you can reboot your computer and pick the system you want to boot. But there's still some setting up to do.
 
 ## Software
 
+Now it's time to install software with [pacman](https://wiki.archlinux.org/title/pacman), the Arch **pac**kage **man**ager. The list of software to install is quite long and mistakes happen. I wrote a very simple shell script to simplify things. Most (if not all of them) can be researched on Arch Wiki if you want to know what part they'll play in your system.
+
+> ⚠️ Download the script with the command below. Feel free to edit the file and modify the packages. Then source (the `.` command on the second prompt line) it.
+
+```console
+[root@archiso /]# curl -LJO tinyurl.com/basic-pacman-packages
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   522    0   522    0     0   1034      0 --:--:-- --:--:-- --:--:--  1033
+100   451  100   451    0     0    553      0 --:--:-- --:--:-- --:--:--   553
+[root@archiso /]# . basic-pacman-packages
+```
+
+### `paru` installer
+
+Just follow the very simple instructions from the [official repository](https://github.com/Morganamilo/paru#installation).
+
+The <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Arch-svg.svg" width="15" title="Arch Linux"> community has a parallel repository made for the Arch Users, the [AUR](https://aur.archlinux.org/). It contains many packages but they cannot be accessed with `pacman`. So you must use `paru`.
+
+> ⚠️ `paru` is written in **Rust**. A somewhat long **Rust** installation awaits you, because `paru` needs to be compiled.
+
+Install some packages with `paru`:
+- `picom-ibhagwan-git` is a fork of `picom` that enables round corners on windows, blur and transparency;
+- `glxinfo` and `optimus-manager` are necessary to switch between discrete GPU and integrated Intel graphics.
+
+```console
+[root@archiso /]# paru -S picom-ibhagwan-git glxinfo optimus-manager
+```
+
+### `pip` installer
+
+`pip` is the Python package manager. Some Python packages will be needed. They will be installed in the "main" Python environment, since they are related to basic functions.
+- `Pillow` is used by `picom`;
+- `pynvim` is used by [Neovim](https://neovim.io/);
+- `psutil` and `dbus-next` are used by `qtile`.
+
+```console
+[root@archiso /]# pip install Pillow pynvim psutil dbus-next
+```
+
 ## Enable basic services
 
+Linux services are applications that run in the background, and can do many things like managing peripherals used in networking and Bluetooth, screen brightness. It also creates system users, manages journal service and more.
+
+```console
+[root@archiso /]# systemctl enable NetworkManager bluetooth cups.service sshd firewalld lightdm.service
+```
+> 📌 You can check running services with `systemctl list-units --type=service`!
+
 ## Adding custom user
+
+Finally, add a custom user **with superuser privileges** and give him/her a password. Let's call him/her **boss**:
+
+```console
+[root@archiso /]# useradd -mG wheel boss
+[root@archiso /]# passwd boss
+```
+
+Add the user to the "**wheel**" group. To do that, you must edit the `/etc/sudoers` file by running `visudo` with your editor
+
+```console
+# If you are running Neovim
+[root@archiso /]# EDITOR=nvim visudo
+# If you are running nano
+[root@archiso /]# EDITOR=nano visudo
+```
+
+> ⚠️ `visudo` is an application designed to edit the `/etc/sudoers` file in a safe and ensuring way. Priorize it's usage!
+
+`/etc/sudoers` will be opened. Look for the line containing "#%wheel ALL=(ALL) ALL" and uncomment it by removing the "#". Save the file and leave the editor.
+
+## Reboot
+
+Now <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Arch-svg.svg" width="15" title="Arch Linux"> is ready and fully functional. Now it's time to configure the `Qtile`environment!
+
+### One last thing
+
+> 📌 Prevent time conflict when loading Windows after Linux by issuing the command:
+
+```console
+[root@archiso /]# timedatectl set-local-rtc 1 --adjust-system-clock
+```
