@@ -32,7 +32,10 @@ The steps can be summarized as
 3. [Base packages](#base-packages);
 4. [Changing root](#changing-root) from the flash drive to Arch;
 5. [Define locales](#define-locales)
-6. [Define hostname](#define-hostname)
+6. [Define hostname and root password](#define-hostname-and-root-password)
+7. [GRUB and other software](#grub-and-other-software)
+8. [Enable basic services](#enable-basic-services)
+9. [Adding custom user](#adding-custom-user)
 
 ## Keyboard layout setup
 ```console
@@ -141,4 +144,72 @@ root@archiso ~ # genfstab -U /mnt >> /mnt/etc/fstab
 
 This accomplishes the bare minimum for running a Linux system, but **booting won't be possible until you update the boot manager**.
 
-# Dual-booting alongside <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Windows.svg" width="25" title="Windows">
+## Changing root
+
+To effectively act from inside the brand new <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Arch-svg.svg" width="15" title="Arch Linux"> system, issue the command:
+
+```console
+root@archiso ~ # arch-chroot /mnt
+[root@archiso /]#
+```
+
+⚠️ Notice the new prompt on the second line. The user and hostnames are the same, but now the path refers to the hard disk <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Arch-svg.svg" width="15" title="Arch Linux">, and not the flash drive live <img src="https://github.com/azihell/archfriend/blob/main/.github/images/Arch-svg.svg" width="15" title="Arch Linux"> you were up until now. Time to set up your custom **hostname** and locale settings.
+
+## Define locales
+
+First, find out which city/state *from the known `timedatectl list-timezones` shares the same timezone of your actual location. Now set the clock to the right time with `set-ntp true`. Then *create a link* for it by using `ln` **on the `/etc/localime` path** like shown below. Finally, check the link using the `ls` command.
+
+📌 Suppose your timezone is the same as "Bahia" Brazil state, then it would be like:
+
+```console
+[root@archiso /]# timedatectl list-timezones
+Africa/Abidjan
+Africa/Accra
+Africa/Addis_Ababa
+Africa/Algiers
+...
+America/Bahia
+...
+[root@archiso /]# timedatectl set-timezone America/Bahia
+[root@archiso /]# timedatectl set-ntp true
+[root@archiso /]# ln -sf /usr/share/zoneinfo/America/Bahia /etc/localtime
+[root@archiso /]# ls -l /etc/localtime
+lrwxrwxrwx    33 root 24 Dec 21:10  /etc/localtime -> /usr/share/zoneinfo/America/Bahia
+```
+
+- Now set the hardware clock to the same value as the system clock you just set up
+
+```console
+[root@archiso /]# hwclock --systohc
+```
+
+- Define the locale by uncommenting the right line from `/etc/locale.gen`. If you want to set it to **Brazil**, then uncomment `pt_BR.UTF-8 UTF-8`.
+
+- Make the preferred language and keyboard layout persistent by creating the files:
+
+```console
+[root@archiso /]# echo "LANG=en_US.UTF-8" >> /etc/locale/conf
+[root@archiso /]# echo "KEYMAP=br-abnt2" >> /etc/vconsole.conf
+```
+
+## Define hostname and root password
+
+- Create `/etc/hostname` containing the desired hostname, let's say, **archie**.
+- With the hostname chosen above, create `/etc/hosts` as shown:
+
+```
+# Static table lookup for hostnames.
+# See hosts(5) for details.
+127.0.0.1	localhost
+::1	localhost
+127.0.1.1	archie.localdomain	archie
+```
+
+- Finally, define a password for the root user:
+```console
+[root@archiso /]# passwd
+```
+
+## GRUB and other software
+## Enable basic services
+## Adding custom user
